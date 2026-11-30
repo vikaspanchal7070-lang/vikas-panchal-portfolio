@@ -10,16 +10,16 @@ nav?.querySelectorAll('a').forEach(link => link.addEventListener('click', () => 
   menuToggle?.setAttribute('aria-expanded', 'false');
 }));
 
-document.querySelectorAll('.filter-btn').forEach(button => {
-  button.addEventListener('click', () => {
-    document.querySelectorAll('.filter-btn').forEach(item => item.classList.remove('is-active'));
-    button.classList.add('is-active');
-    const filter = button.dataset.filter;
-    document.querySelectorAll('.project-card').forEach(card => {
-      card.classList.toggle('is-hidden', filter !== 'all' && card.dataset.category !== filter);
-    });
+function applyProjectFilter(filter) {
+  document.querySelectorAll('.project-card').forEach(card => {
+    card.classList.toggle('is-hidden', filter !== 'all' && card.dataset.category !== filter);
   });
-});
+}
+document.querySelectorAll('.filter-btn').forEach(button => button.addEventListener('click', () => {
+  document.querySelectorAll('.filter-btn').forEach(item => item.classList.remove('is-active'));
+  button.classList.add('is-active');
+  applyProjectFilter(button.dataset.filter);
+}));
 
 const projectDetails = {
   identity: { category: 'BRAND IDENTITY / VISUAL SYSTEM', title: 'Building a visual language', description: 'A visual identity direction focused on clarity, consistency and a recognisable design system. Replace this preview with an approved client case study.' },
@@ -38,6 +38,67 @@ document.querySelectorAll('.project-open').forEach(button => button.addEventList
   document.querySelector('#dialog-description').textContent = project.description;
   dialog.showModal();
 }));
+
+const categoryLabels = {
+  "social-media":"SOCIAL MEDIA CREATIVES & ADS","website-banner":"WEBSITE BANNERS","poster":"POSTERS",
+  "packaging":"PACKAGING DESIGN","brochure":"BROCHURE DESIGN","logo":"LOGO DESIGN",
+  "event-branding":"EVENT BRANDING","web-design":"WEBSITE / DIGITAL","other":"OTHER"
+};
+async function loadPublishedProjects() {
+  const grid = document.querySelector('.project-grid');
+  if (!grid) return;
+  try {
+    const response = await fetch('/api/admin/projects');
+    if (!response.ok) return;
+    const data = await response.json();
+    const projects = Array.isArray(data.projects) ? data.projects : [];
+    if (!projects.length) return;
+    grid.replaceChildren();
+    projects.forEach(project => {
+      let images = [];
+      try { images = JSON.parse(project.images || '[]'); } catch {}
+      const card = document.createElement('article');
+      card.className = 'project-card' + (project.featured ? ' project-wide' : '');
+      card.dataset.category = project.category;
+      const open = document.createElement('button');
+      open.className = 'project-open uploaded-project-open';
+      open.type = 'button';
+      const art = document.createElement('div');
+      art.className = 'art uploaded-project-art';
+      if (images[0]) {
+        const img = document.createElement('img');
+        img.src = images[0]; img.alt = project.title; img.loading = 'lazy';
+        art.append(img);
+      } else {
+        const placeholder = document.createElement('span');
+        placeholder.textContent = 'PROJECT';
+        art.append(placeholder);
+      }
+      const meta = document.createElement('div'); meta.className = 'project-meta';
+      const info = document.createElement('div');
+      const type = document.createElement('span'); type.className = 'project-type'; type.textContent = categoryLabels[project.category] || 'CREATIVE PROJECT';
+      const title = document.createElement('h3'); title.textContent = project.title;
+      info.append(type,title);
+      const arrow = document.createElement('span'); arrow.className = 'project-arrow'; arrow.textContent = '↗';
+      meta.append(info,arrow); open.append(art,meta); card.append(open); grid.append(card);
+      open.addEventListener('click', () => {
+        document.querySelector('#dialog-category').textContent = categoryLabels[project.category] || 'CREATIVE PROJECT';
+        document.querySelector('#dialog-title').textContent = project.title;
+        document.querySelector('#dialog-description').textContent = project.description || '';
+        const note = document.querySelector('.dialog-note');
+        note.textContent = [project.client, project.year].filter(Boolean).join(' · ');
+        dialog?.showModal();
+      });
+    });
+    const note = document.querySelector('.work-note');
+    if (note) note.hidden = true;
+    const allButton = document.querySelector('.filter-btn[data-filter="all"]');
+    if (allButton) allButton.innerHTML = 'ALL WORK <span>' + projects.length + '</span>';
+    applyProjectFilter(document.querySelector('.filter-btn.is-active')?.dataset.filter || 'all');
+  } catch (error) { console.warn('Portfolio projects could not be loaded.', error); }
+}
+loadPublishedProjects();
+
 document.querySelector('.dialog-close')?.addEventListener('click', () => dialog.close());
 dialog?.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
 
