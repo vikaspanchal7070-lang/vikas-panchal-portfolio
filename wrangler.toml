@@ -1,0 +1,8 @@
+name = "vikas-panchal-portfolio"
+pages_build_output_dir = "."
+compatibility_date = "2026-11-30"
+
+[[d1_databases]]
+binding = "CONTACTS"
+database_name = "vikas-portfolio-contacts"
+database_id = "REPLACE_AFTER_CREATING_D1_DATABASE"
