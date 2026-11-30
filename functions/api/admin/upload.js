@@ -7,7 +7,7 @@ export async function onRequestPost({ request, env }) {
   if(file.size>8*1024*1024)return json({error:"Each image must be 8 MB or smaller."},413);
   const types={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","image/avif":"avif"};
   const ext=types[file.type]; if(!ext)return json({error:"Only JPG, PNG, WEBP and AVIF images are allowed."},415);
-  const key="projects/"+new Date().toISOString().slice(0,10)+"/"+crypto.randomUUID()+"."+ext;
+  const key="projects-"+new Date().toISOString().slice(0,10)+"-"+crypto.randomUUID()+"."+ext;
   await env.PORTFOLIO_BUCKET.put(key,file.stream(),{httpMetadata:{contentType:file.type,cacheControl:"public, max-age=31536000, immutable"}});
   return json({ok:true,key,url:"/media/"+key});
 }
