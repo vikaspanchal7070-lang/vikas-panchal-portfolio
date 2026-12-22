@@ -49,3 +49,14 @@
  .pin-related-grid{columns:3}
  .pin-navigation{margin-top:18px}
 }
+
+
+/* Brochure PDF flipbook */
+#flipbook-shell{width:100%;display:flex;justify-content:center;align-items:center;min-height:280px;overflow:hidden}
+#flipbook{margin:auto}
+.flip-page{background:#fff;overflow:hidden}
+.flip-page img{display:block;width:100%;height:100%;object-fit:contain}
+.pdf-cover-placeholder{display:block;width:100%;height:auto;min-height:180px;object-fit:contain;background:#eee}
+#pin-download{display:inline-flex;align-items:center;border:1px solid #d6d4ce;border-radius:999px;padding:11px 15px;text-decoration:none;color:#191916;font:10px var(--mono)}
+#pin-download:hover{background:#191916;color:#fff}
+@media(max-width:760px){#flipbook-shell{min-height:220px}.pin-navigation{flex-wrap:wrap}}
