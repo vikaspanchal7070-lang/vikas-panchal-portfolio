@@ -107,7 +107,9 @@ function showPin(index) {
   const image = document.querySelector('#pin-image');
   const flipShell = document.querySelector('#flipbook-shell');
   flipShell.hidden = true; image.hidden = false; image.src = item.imageUrl || ''; image.alt = item.title;
-  if (item.pdfUrl) { image.hidden = true; flipShell.hidden = false; buildFlipbook(item.pdfUrl); }
+  const download = document.querySelector('#pin-download');
+  download.hidden = !item.pdfUrl;
+  if (item.pdfUrl) { download.href = item.pdfUrl; download.setAttribute('download',''); image.hidden = true; flipShell.hidden = false; buildFlipbook(item.pdfUrl); }
   document.querySelector('#dialog-category').textContent = categoryLabels[item.category] || 'CREATIVE PROJECT';
   document.querySelector('#dialog-title').textContent = item.title;
   document.querySelector('#dialog-description').textContent = item.description || '';
