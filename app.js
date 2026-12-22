@@ -255,7 +255,7 @@ async function loadPublishedProjects() {
         info.append(type,title);
         const arrow = document.createElement('span'); arrow.className = 'project-arrow'; arrow.textContent = '↗';
         meta.append(info,arrow); open.append(art,meta); card.append(open); grid.append(card);
-        open.addEventListener('click', () => { showPin(pinIndex); dialog?.showModal(); });
+        open.addEventListener('click', () => { if (!dialog?.open) dialog?.showModal(); showPin(pinIndex); });
       });
     });
     const note = document.querySelector('.work-note');
