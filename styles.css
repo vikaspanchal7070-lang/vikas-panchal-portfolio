@@ -81,3 +81,10 @@
  .pin-dialog.pdf-fullscreen{padding:8px}
  .pin-dialog.pdf-fullscreen .pin-main-visual{height:100%}
 }
+
+/* Behance project tiles and embedded full-screen project preview */
+.behance-embed-cover{min-height:190px!important;aspect-ratio:4/3;background:#1769ff!important;color:#fff;display:flex!important;align-items:center;justify-content:center}
+.behance-embed-cover>span{font:800 76px Arial!important;letter-spacing:-.1em!important;padding:0!important}
+#behance-project-frame{display:block;width:min(100%,1100px);height:calc(100dvh - 50px);min-height:500px;border:0;border-radius:8px;background:#fff}
+.pin-dialog.pdf-fullscreen:has(#behance-project-frame) .pin-main-visual{height:100%;display:flex;align-items:center;justify-content:center;background:#f4f4f4;overflow:auto}
+@media(max-width:760px){#behance-project-frame{height:calc(100dvh - 25px);min-height:420px}}
