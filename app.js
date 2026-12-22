@@ -90,7 +90,10 @@ async function buildFlipbook(url) {
     const base = first.getViewport({scale:1});
     const mobile = window.matchMedia('(max-width: 760px)').matches;
     const availableWidth = Math.max(260, root.parentElement.clientWidth - 24);
-    const pageWidth = mobile ? Math.min(availableWidth, 420) : Math.min(470, Math.floor((availableWidth - 30) / 2));
+    const availableHeight = Math.max(320, window.innerHeight - 90);
+    const pageWidth = mobile
+      ? Math.min(availableWidth, 520, Math.floor(availableHeight * base.width / base.height))
+      : Math.min(720, Math.floor((availableWidth - 30) / 2), Math.floor(availableHeight * base.width / base.height));
     const scale = pageWidth / base.width;
     const width = Math.round(base.width * scale);
     const height = Math.round(base.height * scale);
