@@ -57,37 +57,43 @@ async function loadPublishedProjects() {
     projects.forEach(project => {
       let images = [];
       try { images = JSON.parse(project.images || '[]'); } catch {}
-      const card = document.createElement('article');
-      card.className = 'project-card' + (project.featured ? ' project-wide' : '');
-      card.dataset.category = project.category;
-      const open = document.createElement('button');
-      open.className = 'project-open uploaded-project-open';
-      open.type = 'button';
-      const art = document.createElement('div');
-      art.className = 'art uploaded-project-art';
-      if (images[0]) {
-        const img = document.createElement('img');
-        img.src = images[0]; img.alt = project.title; img.loading = 'lazy';
-        art.append(img);
-      } else {
-        const placeholder = document.createElement('span');
-        placeholder.textContent = 'PROJECT';
-        art.append(placeholder);
-      }
-      const meta = document.createElement('div'); meta.className = 'project-meta';
-      const info = document.createElement('div');
-      const type = document.createElement('span'); type.className = 'project-type'; type.textContent = categoryLabels[project.category] || 'CREATIVE PROJECT';
-      const title = document.createElement('h3'); title.textContent = project.title;
-      info.append(type,title);
-      const arrow = document.createElement('span'); arrow.className = 'project-arrow'; arrow.textContent = '↗';
-      meta.append(info,arrow); open.append(art,meta); card.append(open); grid.append(card);
-      open.addEventListener('click', () => {
-        document.querySelector('#dialog-category').textContent = categoryLabels[project.category] || 'CREATIVE PROJECT';
-        document.querySelector('#dialog-title').textContent = project.title;
-        document.querySelector('#dialog-description').textContent = project.description || '';
-        const note = document.querySelector('.dialog-note');
-        note.textContent = [project.client, project.year].filter(Boolean).join(' · ');
-        dialog?.showModal();
+      if (!images.length) images = [''];
+      images.forEach((imageUrl, imageIndex) => {
+        const card = document.createElement('article');
+        card.className = 'project-card uploaded-project-card';
+        card.dataset.category = project.category;
+        const open = document.createElement('button');
+        open.className = 'project-open uploaded-project-open';
+        open.type = 'button';
+        const art = document.createElement('div');
+        art.className = 'art uploaded-project-art';
+        if (imageUrl) {
+          const img = document.createElement('img');
+          img.src = imageUrl;
+          img.alt = project.title + (images.length > 1 ? ' — image ' + (imageIndex + 1) : '');
+          img.loading = 'lazy';
+          img.decoding = 'async';
+          art.append(img);
+        } else {
+          const placeholder = document.createElement('span');
+          placeholder.textContent = 'PROJECT';
+          art.append(placeholder);
+        }
+        const meta = document.createElement('div'); meta.className = 'project-meta';
+        const info = document.createElement('div');
+        const type = document.createElement('span'); type.className = 'project-type'; type.textContent = categoryLabels[project.category] || 'CREATIVE PROJECT';
+        const title = document.createElement('h3'); title.textContent = project.title;
+        info.append(type,title);
+        const arrow = document.createElement('span'); arrow.className = 'project-arrow'; arrow.textContent = '↗';
+        meta.append(info,arrow); open.append(art,meta); card.append(open); grid.append(card);
+        open.addEventListener('click', () => {
+          document.querySelector('#dialog-category').textContent = categoryLabels[project.category] || 'CREATIVE PROJECT';
+          document.querySelector('#dialog-title').textContent = project.title;
+          document.querySelector('#dialog-description').textContent = project.description || '';
+          const note = document.querySelector('.dialog-note');
+          note.textContent = [project.client, project.year].filter(Boolean).join(' · ');
+          dialog?.showModal();
+        });
       });
     });
     const note = document.querySelector('.work-note');
