@@ -119,6 +119,19 @@
     <footer class="footer section-pad"><a class="wordmark footer-mark" href="#top">VP<span>®</span></a><span>INDEPENDENT BY NATURE. CREATIVE BY DESIGN.</span><a href="/admin.html" class="back-top">ADMIN ↗</a><a href="#top" class="back-top">BACK TO TOP ↑</a><small>© <span id="year"></span> VIKAS PANCHAL. ALL RIGHTS RESERVED.</small></footer>
   </div>
 
-  <dialog class="project-dialog" id="project-dialog"><button class="dialog-close" aria-label="Close project details">×</button><span class="eyebrow" id="dialog-category">PROJECT / CATEGORY</span><h2 id="dialog-title">Project title</h2><p id="dialog-description">Project description</p><span class="dialog-note">CASE STUDY DETAILS AND ORIGINAL PROJECT VISUALS TO BE ADDED.</span></dialog>
+  <dialog class="project-dialog pin-dialog" id="project-dialog">
+  <button class="dialog-close" aria-label="Close creative">×</button>
+  <div class="pin-detail-layout">
+    <div class="pin-main-visual"><img id="pin-image" alt="" /></div>
+    <div class="pin-detail-copy">
+      <span class="eyebrow" id="dialog-category">CREATIVE / CATEGORY</span>
+      <h2 id="dialog-title">Creative title</h2>
+      <p id="dialog-description"></p>
+      <span class="dialog-note"></span>
+      <div class="pin-navigation"><button type="button" id="pin-prev" aria-label="Previous creative">← Previous</button><button type="button" id="pin-next" aria-label="Next creative">Next →</button></div>
+    </div>
+  </div>
+  <section class="pin-related"><div class="pin-related-heading"><span class="eyebrow">MORE TO EXPLORE</span><span>RELATED CREATIVES</span></div><div class="pin-related-grid" id="pin-related-grid"></div></section>
+</dialog>
 </body>
 </html>
