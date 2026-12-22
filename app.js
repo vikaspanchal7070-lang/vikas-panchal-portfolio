@@ -63,38 +63,98 @@ async function renderPdfCover(url, img) {
 async function buildFlipbook(url) {
   const root = document.querySelector('#flipbook');
   if (!root) return;
-  if (activeFlipbook && typeof activeFlipbook.destroy === 'function') { try { activeFlipbook.destroy(); } catch {} }
+  if (activeFlipbook && typeof activeFlipbook.destroy === 'function') {
+    try { activeFlipbook.destroy(); } catch {}
+  }
+  activeFlipbook = null;
   root.replaceChildren();
-  if (!window.pdfjsLib || !window.St || !window.St.PageFlip) {
-    root.textContent = 'Flipbook viewer is loading. Please refresh and try again.';
+  root.textContent = 'Loading brochure pages…';
+  if (!window.pdfjsLib) {
+    root.textContent = 'PDF viewer library could not load. Please refresh and try again.';
     return;
   }
   try {
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-    const pdf = await pdfjsLib.getDocument(url).promise;
+    // Disable range/stream requests for consistent delivery from the R2 media route.
+    const pdf = await pdfjsLib.getDocument({url, disableRange:true, disableStream:true, isEvalSupported:false}).promise;
+    if (!pdf.numPages) throw new Error('This PDF has no readable pages.');
     const first = await pdf.getPage(1);
     const base = first.getViewport({scale:1});
-    const maxWidth = Math.min(520, Math.max(280, root.parentElement.clientWidth/2));
-    const scale = maxWidth/base.width;
-    const width = Math.round(base.width*scale), height = Math.round(base.height*scale);
+    const mobile = window.matchMedia('(max-width: 760px)').matches;
+    const availableWidth = Math.max(260, root.parentElement.clientWidth - 24);
+    const pageWidth = mobile ? Math.min(availableWidth, 420) : Math.min(470, Math.floor((availableWidth - 30) / 2));
+    const scale = pageWidth / base.width;
+    const width = Math.round(base.width * scale);
+    const height = Math.round(base.height * scale);
     const pages = [];
-    for (let n=1;n<=pdf.numPages;n++) {
-      const page = n===1 ? first : await pdf.getPage(n);
-      const viewport = page.getViewport({scale:Math.min(scale*1.5,2)});
+    for (let n=1; n<=pdf.numPages; n++) {
+      const page = n === 1 ? first : await pdf.getPage(n);
+      const renderScale = Math.min(scale * 1.25, 1.65);
+      const viewport = page.getViewport({scale:renderScale});
       const canvas = document.createElement('canvas');
-      canvas.width = Math.ceil(viewport.width); canvas.height = Math.ceil(viewport.height);
-      await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise;
+      canvas.width = Math.ceil(viewport.width);
+      canvas.height = Math.ceil(viewport.height);
+      const context = canvas.getContext('2d', {alpha:false});
+      context.fillStyle = '#ffffff';
+      context.fillRect(0,0,canvas.width,canvas.height);
+      await page.render({canvasContext:context,viewport,background:'rgb(255,255,255)'}).promise;
+      // Visible portfolio watermark discourages casual reuse; it is not DRM.
+      context.save();
+      context.globalAlpha = 0.22;
+      context.fillStyle = '#555555';
+      context.font = `bold ${Math.max(14, Math.round(canvas.width/34))}px Arial`;
+      context.textAlign = 'center';
+      context.translate(canvas.width/2, canvas.height/2);
+      context.rotate(-Math.PI/5);
+      context.fillText('VIKAS PANCHAL  •  PORTFOLIO',0,0);
+      context.restore();
       const section = document.createElement('div');
       section.className = 'flip-page';
       const img = document.createElement('img');
-      img.src = canvas.toDataURL('image/jpeg',0.88); img.alt = 'Page '+n;
-      section.append(img); pages.push(section);
+      img.src = canvas.toDataURL('image/jpeg',0.9);
+      img.alt = 'Brochure page '+n;
+      img.draggable = false;
+      section.append(img);
+      pages.push(section);
+      canvas.width = 0; canvas.height = 0;
     }
-    root.style.width = width+'px'; root.style.height = height+'px';
     root.replaceChildren(...pages);
-    activeFlipbook = new St.PageFlip(root,{width,height,size:'fixed',minWidth:250,maxWidth:width,minHeight:300,maxHeight:height,showCover:true,drawShadow:true,maxShadowOpacity:.35, mobileScrollSupport:true});
-    activeFlipbook.loadFromHTML(root.querySelectorAll('.flip-page'));
-  } catch (error) { console.error('Brochure viewer error',error); root.textContent='This PDF could not be opened. Please try downloading it.'; }
+    root.style.width = (mobile ? width : width*2) + 'px';
+    root.style.height = height + 'px';
+    if (window.St && window.St.PageFlip) {
+      activeFlipbook = new St.PageFlip(root,{
+        width,height,size:'fixed',minWidth:220,maxWidth:width,minHeight:280,maxHeight:height,
+        showCover:true,usePortrait:mobile,drawShadow:true,maxShadowOpacity:0.28,
+        mobileScrollSupport:false, flippingTime:650, useMouseEvents:true
+      });
+      activeFlipbook.loadFromHTML(root.querySelectorAll('.flip-page'));
+    } else {
+      root.classList.add('flipbook-fallback');
+      root.textContent = '';
+      pages.forEach((page,index) => {
+        page.classList.add('fallback-page');
+        page.hidden = index > 0;
+        root.append(page);
+      });
+      let current = 0;
+      const controls = document.createElement('div');
+      controls.className = 'flip-fallback-controls';
+      const prev = document.createElement('button'); prev.type='button'; prev.textContent='← Previous';
+      const next = document.createElement('button'); next.type='button'; next.textContent='Next →';
+      const count = document.createElement('span'); count.textContent='1 / '+pages.length;
+      prev.onclick=()=>{current=Math.max(0,current-1);update();};
+      next.onclick=()=>{current=Math.min(pages.length-1,current+1);update();};
+      function update(){pages.forEach((p,i)=>p.hidden=i!==current);count.textContent=(current+1)+' / '+pages.length;prev.disabled=current===0;next.disabled=current===pages.length-1;}
+      controls.append(prev,count,next); root.after(controls); update();
+    }
+  } catch (error) {
+    console.error('Brochure viewer error:',error);
+    root.replaceChildren();
+    const message=document.createElement('p');
+    message.className='flipbook-error';
+    message.textContent='Brochure load nahi ho paya. PDF file corrupt ya unsupported ho sakti hai. Admin se PDF dobara upload karein.';
+    root.append(message);
+  }
 }
 
 let activePinIndex = 0;
@@ -107,9 +167,7 @@ function showPin(index) {
   const image = document.querySelector('#pin-image');
   const flipShell = document.querySelector('#flipbook-shell');
   flipShell.hidden = true; image.hidden = false; image.src = item.imageUrl || ''; image.alt = item.title;
-  const download = document.querySelector('#pin-download');
-  download.hidden = !item.pdfUrl;
-  if (item.pdfUrl) { download.href = item.pdfUrl; download.setAttribute('download',''); image.hidden = true; flipShell.hidden = false; buildFlipbook(item.pdfUrl); }
+  if (item.pdfUrl) { image.hidden = true; flipShell.hidden = false; buildFlipbook(item.pdfUrl); }
   document.querySelector('#dialog-category').textContent = categoryLabels[item.category] || 'CREATIVE PROJECT';
   document.querySelector('#dialog-title').textContent = item.title;
   document.querySelector('#dialog-description').textContent = item.description || '';
@@ -122,7 +180,7 @@ function showPin(index) {
     button.type = 'button';
     button.className = 'pin-related-item';
     const thumb = document.createElement('img');
-    thumb.src = candidate.imageUrl;
+    thumb.src = candidate.imageUrl || '';
     thumb.alt = candidate.title;
     thumb.loading = 'lazy';
     button.append(thumb);
@@ -136,7 +194,7 @@ function showPin(index) {
       button.type = 'button';
       button.className = 'pin-related-item';
       const thumb = document.createElement('img');
-      thumb.src = candidate.imageUrl;
+      thumb.src = candidate.imageUrl || '';
       thumb.alt = candidate.title;
       thumb.loading = 'lazy';
       button.append(thumb);
@@ -236,3 +294,7 @@ contactForm?.addEventListener('submit', async event => {
       : error.message;
   } finally { submit.disabled = false; }
 });
+
+// Discourage casual saving of portfolio previews. This cannot prevent screenshots or browser-level extraction.
+document.querySelector('#flipbook-shell')?.addEventListener('contextmenu',event=>event.preventDefault());
+document.querySelector('#flipbook-shell')?.addEventListener('dragstart',event=>event.preventDefault());
