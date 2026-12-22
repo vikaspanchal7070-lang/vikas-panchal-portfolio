@@ -50,7 +50,7 @@ async function renderPdfCover(url, img) {
   try {
     if (!window.pdfjsLib) return;
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-    const pdf = await pdfjsLib.getDocument(url).promise;
+    const pdf = await pdfjsLib.getDocument({url, disableRange:true, disableStream:true, isEvalSupported:false}).promise;
     const page = await pdf.getPage(1);
     const viewport = page.getViewport({scale:1.2});
     const canvas = document.createElement('canvas');
@@ -298,3 +298,9 @@ contactForm?.addEventListener('submit', async event => {
 // Discourage casual saving of portfolio previews. This cannot prevent screenshots or browser-level extraction.
 document.querySelector('#flipbook-shell')?.addEventListener('contextmenu',event=>event.preventDefault());
 document.querySelector('#flipbook-shell')?.addEventListener('dragstart',event=>event.preventDefault());
+
+// Discourage casual saving of portfolio assets (not a guarantee against screenshots or extraction).
+['.project-grid','.pin-main-visual','.pin-related-grid'].forEach(selector=>{
+  document.querySelector(selector)?.addEventListener('contextmenu',event=>event.preventDefault());
+  document.querySelector(selector)?.addEventListener('dragstart',event=>event.preventDefault());
+});
