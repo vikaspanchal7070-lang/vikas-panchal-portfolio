@@ -177,8 +177,23 @@ function showPin(index) {
   const item = pinItems[activePinIndex];
   const image = document.querySelector('#pin-image');
   const flipShell = document.querySelector('#flipbook-shell');
+  const visual = document.querySelector('.pin-main-visual');
+  let embed = document.querySelector('#behance-project-frame');
+  if (embed) embed.remove();
   flipShell.hidden = true; image.hidden = false; image.src = item.imageUrl || ''; image.alt = item.title;
-  dialog?.classList.toggle('pdf-fullscreen', Boolean(item.pdfUrl));
+  dialog?.classList.toggle('pdf-fullscreen', Boolean(item.pdfUrl || item.embedUrl));
+  if (item.embedUrl) {
+    image.hidden = true;
+    embed = document.createElement('iframe');
+    embed.id = 'behance-project-frame';
+    embed.src = item.embedUrl;
+    embed.title = item.title;
+    embed.allowFullscreen = true;
+    embed.setAttribute('loading','lazy');
+    embed.setAttribute('allow','clipboard-write');
+    embed.referrerPolicy = 'strict-origin-when-cross-origin';
+    visual.append(embed);
+  }
   if (item.pdfUrl) {
     image.hidden = true;
     flipShell.hidden = false;
@@ -277,6 +292,33 @@ async function loadPublishedProjects() {
         meta.append(info,arrow); open.append(art,meta); card.append(open); grid.append(card);
         open.addEventListener('click', () => { if (!dialog?.open) dialog?.showModal(); showPin(pinIndex); });
       });
+    });
+    const behanceProjects = [
+      {title:'Corporate Gift Packaging',category:'packaging',embedUrl:'https://www.behance.net/embed/project/247808413?ilo0=1',description:'Behance project preview.'},
+      {title:'Behance Project 254268281',category:'other',embedUrl:'https://www.behance.net/embed/project/254268281?ilo0=1',description:'Behance project preview.'}
+    ];
+    behanceProjects.forEach(project => {
+      const pinIndex = pinItems.push({...project,client:'Behance'} ) - 1;
+      const card = document.createElement('article');
+      card.className = 'project-card uploaded-project-card behance-project-card';
+      card.dataset.category = project.category;
+      const open = document.createElement('button');
+      open.className = 'project-open uploaded-project-open';
+      open.type = 'button';
+      open.setAttribute('aria-label','View '+project.title);
+      const art = document.createElement('div');
+      art.className = 'art uploaded-project-art behance-embed-cover';
+      const mark = document.createElement('span');
+      mark.textContent = 'Bē';
+      art.append(mark);
+      const meta = document.createElement('div'); meta.className = 'project-meta';
+      const info = document.createElement('div');
+      const type = document.createElement('span'); type.className = 'project-type'; type.textContent = categoryLabels[project.category] || 'BEHANCE PROJECT';
+      const title = document.createElement('h3'); title.textContent = project.title;
+      info.append(type,title);
+      const arrow = document.createElement('span'); arrow.className = 'project-arrow'; arrow.textContent = '↗';
+      meta.append(info,arrow); open.append(art,meta); card.append(open); grid.append(card);
+      open.addEventListener('click', () => { if (!dialog?.open) dialog?.showModal(); showPin(pinIndex); });
     });
     const note = document.querySelector('.work-note');
     if (note) note.hidden = true;
