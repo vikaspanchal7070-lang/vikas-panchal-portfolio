@@ -10,14 +10,22 @@ nav?.querySelectorAll('a').forEach(link => link.addEventListener('click', () => 
   menuToggle?.setAttribute('aria-expanded', 'false');
 }));
 
+function normalizeCategory(value) {
+  return String(value || '').trim().toLowerCase().replace(/[ _]+/g, '-');
+}
 function applyProjectFilter(filter) {
+  const selected = normalizeCategory(filter);
   document.querySelectorAll('.project-card').forEach(card => {
-    card.classList.toggle('is-hidden', filter !== 'all' && card.dataset.category !== filter);
+    const category = normalizeCategory(card.dataset.category);
+    card.classList.toggle('is-hidden', selected !== 'all' && category !== selected);
+  });
+  document.querySelectorAll('.filter-btn').forEach(button => {
+    const active = normalizeCategory(button.dataset.filter) === selected;
+    button.classList.toggle('is-active', active);
+    button.setAttribute('aria-pressed', String(active));
   });
 }
 document.querySelectorAll('.filter-btn').forEach(button => button.addEventListener('click', () => {
-  document.querySelectorAll('.filter-btn').forEach(item => item.classList.remove('is-active'));
-  button.classList.add('is-active');
   applyProjectFilter(button.dataset.filter);
 }));
 
@@ -167,7 +175,12 @@ function showPin(index) {
   const image = document.querySelector('#pin-image');
   const flipShell = document.querySelector('#flipbook-shell');
   flipShell.hidden = true; image.hidden = false; image.src = item.imageUrl || ''; image.alt = item.title;
-  if (item.pdfUrl) { image.hidden = true; flipShell.hidden = false; buildFlipbook(item.pdfUrl); }
+  dialog?.classList.toggle('pdf-fullscreen', Boolean(item.pdfUrl));
+  if (item.pdfUrl) {
+    image.hidden = true;
+    flipShell.hidden = false;
+    buildFlipbook(item.pdfUrl);
+  }
   document.querySelector('#dialog-category').textContent = categoryLabels[item.category] || 'CREATIVE PROJECT';
   document.querySelector('#dialog-title').textContent = item.title;
   document.querySelector('#dialog-description').textContent = item.description || '';
@@ -233,7 +246,7 @@ async function loadPublishedProjects() {
         const pinIndex = pinItems.push({imageUrl,title:project.title,category:project.category,description:project.description||'',client:project.client||'',year:project.year||'',pdfUrl:project.pdf_url||''}) - 1;
         const card = document.createElement('article');
         card.className = 'project-card uploaded-project-card';
-        card.dataset.category = project.category;
+        card.dataset.category = normalizeCategory(project.category);
         const open = document.createElement('button');
         open.className = 'project-open uploaded-project-open';
         open.type = 'button';
@@ -242,7 +255,11 @@ async function loadPublishedProjects() {
         art.className = 'art uploaded-project-art';
         const img = document.createElement('img');
         if (imageUrl) img.src = imageUrl;
-        else { img.alt = project.title + ' brochure cover'; img.className = 'pdf-cover-placeholder'; img.dataset.pdf = project.pdf_url; }
+        else {
+          img.alt = project.title + ' brochure cover preview';
+          img.className = 'pdf-cover-placeholder';
+          img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="800" height="560" viewBox="0 0 800 560"><rect width="800" height="560" fill="#eeeae2"/><rect x="285" y="95" width="230" height="320" rx="5" fill="#fff" stroke="#c8c2b8" stroke-width="3"/><path d="M325 165h150M325 195h150M325 225h110" stroke="#b8b1a5" stroke-width="9"/><text x="400" y="365" text-anchor="middle" font-family="Arial" font-size="25" fill="#777">BROCHURE</text></svg>');
+        }
         img.alt = project.title + (images.length > 1 ? ' — image ' + (imageIndex + 1) : '');
         img.loading = 'lazy';
         img.decoding = 'async';
@@ -260,8 +277,16 @@ async function loadPublishedProjects() {
     });
     const note = document.querySelector('.work-note');
     if (note) note.hidden = true;
-    const allButton = document.querySelector('.filter-btn[data-filter="all"]');
-    if (allButton) allButton.innerHTML = 'ALL WORK <span>' + pinItems.length + '</span>';
+    document.querySelectorAll('.filter-btn').forEach(button => {
+      const key = normalizeCategory(button.dataset.filter);
+      if (key === 'all') {
+        button.innerHTML = 'ALL WORK <span>' + pinItems.length + '</span>';
+      } else {
+        const count = pinItems.filter(item => normalizeCategory(item.category) === key).length;
+        button.innerHTML = button.textContent.trim().replace(/\s+\d+$/, '') + ' <span>' + count + '</span>';
+        button.disabled = count === 0;
+      }
+    });
     applyProjectFilter(document.querySelector('.filter-btn.is-active')?.dataset.filter || 'all');
   } catch (error) { console.warn('Portfolio projects could not be loaded.', error); }
 }
