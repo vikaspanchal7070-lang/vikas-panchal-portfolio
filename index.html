@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css" />
-  <script defer src="/app.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script><script src="https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.min.js" defer></script><script defer src="/app.js"></script>
 </head>
 <body>
   <div class="site-shell">
@@ -122,7 +122,7 @@
   <dialog class="project-dialog pin-dialog" id="project-dialog">
   <button class="dialog-close" aria-label="Close creative">×</button>
   <div class="pin-detail-layout">
-    <div class="pin-main-visual"><img id="pin-image" alt="" /></div>
+    <div class="pin-main-visual"><img id="pin-image" alt="" /><div id="flipbook-shell" hidden><div id="flipbook"></div></div></div>
     <div class="pin-detail-copy">
       <span class="eyebrow" id="dialog-category">CREATIVE / CATEGORY</span>
       <h2 id="dialog-title">Creative title</h2>
