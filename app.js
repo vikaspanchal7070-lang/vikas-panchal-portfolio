@@ -44,6 +44,59 @@ const categoryLabels = {
   "packaging":"PACKAGING DESIGN","brochure":"BROCHURE DESIGN","logo":"LOGO DESIGN",
   "event-branding":"EVENT BRANDING","web-design":"WEBSITE / DIGITAL","other":"OTHER"
 };
+const pinItems = [];
+let activePinIndex = 0;
+function showPin(index) {
+  if (!pinItems.length || !dialog) return;
+  activePinIndex = (index + pinItems.length) % pinItems.length;
+  const item = pinItems[activePinIndex];
+  const image = document.querySelector('#pin-image');
+  image.src = item.imageUrl;
+  image.alt = item.title;
+  document.querySelector('#dialog-category').textContent = categoryLabels[item.category] || 'CREATIVE PROJECT';
+  document.querySelector('#dialog-title').textContent = item.title;
+  document.querySelector('#dialog-description').textContent = item.description || '';
+  document.querySelector('.dialog-note').textContent = [item.client, item.year].filter(Boolean).join(' · ');
+  const related = document.querySelector('#pin-related-grid');
+  related.replaceChildren();
+  pinItems.forEach((candidate, candidateIndex) => {
+    if (candidateIndex === activePinIndex || candidate.category !== item.category) return;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'pin-related-item';
+    const thumb = document.createElement('img');
+    thumb.src = candidate.imageUrl;
+    thumb.alt = candidate.title;
+    thumb.loading = 'lazy';
+    button.append(thumb);
+    button.addEventListener('click', () => showPin(candidateIndex));
+    related.append(button);
+  });
+  if (!related.children.length) {
+    pinItems.forEach((candidate, candidateIndex) => {
+      if (candidateIndex === activePinIndex) return;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'pin-related-item';
+      const thumb = document.createElement('img');
+      thumb.src = candidate.imageUrl;
+      thumb.alt = candidate.title;
+      thumb.loading = 'lazy';
+      button.append(thumb);
+      button.addEventListener('click', () => showPin(candidateIndex));
+      related.append(button);
+    });
+  }
+  document.querySelector('#pin-prev').disabled = pinItems.length < 2;
+  document.querySelector('#pin-next').disabled = pinItems.length < 2;
+}
+document.querySelector('#pin-prev')?.addEventListener('click', () => showPin(activePinIndex - 1));
+document.querySelector('#pin-next')?.addEventListener('click', () => showPin(activePinIndex + 1));
+document.addEventListener('keydown', event => {
+  if (!dialog?.open) return;
+  if (event.key === 'ArrowLeft') showPin(activePinIndex - 1);
+  if (event.key === 'ArrowRight') showPin(activePinIndex + 1);
+});
 async function loadPublishedProjects() {
   const grid = document.querySelector('.project-grid');
   if (!grid) return;
@@ -57,28 +110,24 @@ async function loadPublishedProjects() {
     projects.forEach(project => {
       let images = [];
       try { images = JSON.parse(project.images || '[]'); } catch {}
-      if (!images.length) images = [''];
       images.forEach((imageUrl, imageIndex) => {
+        if (!imageUrl) return;
+        const pinIndex = pinItems.push({imageUrl,title:project.title,category:project.category,description:project.description||'',client:project.client||'',year:project.year||''}) - 1;
         const card = document.createElement('article');
         card.className = 'project-card uploaded-project-card';
         card.dataset.category = project.category;
         const open = document.createElement('button');
         open.className = 'project-open uploaded-project-open';
         open.type = 'button';
+        open.setAttribute('aria-label','View '+project.title);
         const art = document.createElement('div');
         art.className = 'art uploaded-project-art';
-        if (imageUrl) {
-          const img = document.createElement('img');
-          img.src = imageUrl;
-          img.alt = project.title + (images.length > 1 ? ' — image ' + (imageIndex + 1) : '');
-          img.loading = 'lazy';
-          img.decoding = 'async';
-          art.append(img);
-        } else {
-          const placeholder = document.createElement('span');
-          placeholder.textContent = 'PROJECT';
-          art.append(placeholder);
-        }
+        const img = document.createElement('img');
+        img.src = imageUrl;
+        img.alt = project.title + (images.length > 1 ? ' — image ' + (imageIndex + 1) : '');
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        art.append(img);
         const meta = document.createElement('div'); meta.className = 'project-meta';
         const info = document.createElement('div');
         const type = document.createElement('span'); type.className = 'project-type'; type.textContent = categoryLabels[project.category] || 'CREATIVE PROJECT';
@@ -86,20 +135,13 @@ async function loadPublishedProjects() {
         info.append(type,title);
         const arrow = document.createElement('span'); arrow.className = 'project-arrow'; arrow.textContent = '↗';
         meta.append(info,arrow); open.append(art,meta); card.append(open); grid.append(card);
-        open.addEventListener('click', () => {
-          document.querySelector('#dialog-category').textContent = categoryLabels[project.category] || 'CREATIVE PROJECT';
-          document.querySelector('#dialog-title').textContent = project.title;
-          document.querySelector('#dialog-description').textContent = project.description || '';
-          const note = document.querySelector('.dialog-note');
-          note.textContent = [project.client, project.year].filter(Boolean).join(' · ');
-          dialog?.showModal();
-        });
+        open.addEventListener('click', () => { showPin(pinIndex); dialog?.showModal(); });
       });
     });
     const note = document.querySelector('.work-note');
     if (note) note.hidden = true;
     const allButton = document.querySelector('.filter-btn[data-filter="all"]');
-    if (allButton) allButton.innerHTML = 'ALL WORK <span>' + projects.length + '</span>';
+    if (allButton) allButton.innerHTML = 'ALL WORK <span>' + pinItems.length + '</span>';
     applyProjectFilter(document.querySelector('.filter-btn.is-active')?.dataset.filter || 'all');
   } catch (error) { console.warn('Portfolio projects could not be loaded.', error); }
 }
