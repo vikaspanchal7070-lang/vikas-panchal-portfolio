@@ -68,3 +68,16 @@
 .fallback-page{width:100%;height:auto}
 .fallback-page img{width:100%;height:auto;display:block}
 @media(max-width:760px){#flipbook-shell{min-height:220px}.pin-navigation{flex-wrap:wrap}.viewer-protection-note{font-size:8px;padding:9px 10px}}
+
+/* PDF brochures open as a dedicated full-screen flipbook. */
+.pin-dialog.pdf-fullscreen{width:100vw;max-width:none;height:100dvh;max-height:100dvh;margin:0;padding:22px;border-radius:0;overflow:hidden}
+.pin-dialog.pdf-fullscreen .pin-detail-layout{display:block;height:100%;clear:none}
+.pin-dialog.pdf-fullscreen .pin-main-visual{height:100%;max-height:none;min-height:0;border-radius:0;background:#f5f4f0;overflow:auto}
+.pin-dialog.pdf-fullscreen #flipbook-shell{min-height:0;height:100%;width:100%;overflow:auto;align-items:center}
+.pin-dialog.pdf-fullscreen #flipbook{max-width:100%;margin:auto}
+.pin-dialog.pdf-fullscreen .pin-detail-copy,.pin-dialog.pdf-fullscreen .pin-related{display:none}
+.pin-dialog.pdf-fullscreen .dialog-close{position:fixed;top:14px;right:18px;background:#fff;box-shadow:0 2px 14px #0002}
+@media(max-width:760px){
+ .pin-dialog.pdf-fullscreen{padding:8px}
+ .pin-dialog.pdf-fullscreen .pin-main-visual{height:100%}
+}
