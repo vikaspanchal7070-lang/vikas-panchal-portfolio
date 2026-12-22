@@ -248,10 +248,8 @@ async function loadPublishedProjects() {
   if (!grid) return;
   try {
     const response = await fetch('/api/admin/projects');
-    if (!response.ok) return;
-    const data = await response.json();
+    const data = response.ok ? await response.json() : {};
     const projects = Array.isArray(data.projects) ? data.projects : [];
-    if (!projects.length) return;
     grid.replaceChildren();
     projects.forEach(project => {
       let images = [];
@@ -295,7 +293,10 @@ async function loadPublishedProjects() {
     });
     const behanceProjects = [
       {title:'Corporate Gift Packaging',category:'packaging',embedUrl:'https://www.behance.net/embed/project/247808413?ilo0=1',description:'Behance project preview.'},
-      {title:'Behance Project 254268281',category:'other',embedUrl:'https://www.behance.net/embed/project/254268281?ilo0=1',description:'Behance project preview.'}
+      {title:'Behance Project 254268281',category:'other',embedUrl:'https://www.behance.net/embed/project/254268281?ilo0=1',description:'Behance project preview.'},
+      {title:'Behance Project 229661239',category:'other',embedUrl:'https://www.behance.net/embed/project/229661239?ilo0=1',description:'Behance project preview.'},
+      {title:'Behance Project 229517409',category:'other',embedUrl:'https://www.behance.net/embed/project/229517409?ilo0=1',description:'Behance project preview.'},
+      {title:'Behance Project 218611691',category:'other',embedUrl:'https://www.behance.net/embed/project/218611691?ilo0=1',description:'Behance project preview.'}
     ];
     behanceProjects.forEach(project => {
       const pinIndex = pinItems.push({...project,client:'Behance'} ) - 1;
