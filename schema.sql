@@ -17,6 +17,7 @@ CREATE TABLE IF NOT EXISTS projects (
   featured INTEGER NOT NULL DEFAULT 0,
   status TEXT NOT NULL DEFAULT 'draft' CHECK(status IN ('draft','published')),
   images TEXT NOT NULL DEFAULT '[]',
+  pdf_url TEXT NOT NULL DEFAULT '',
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
