@@ -298,8 +298,8 @@ async function loadPublishedProjects() {
       {title:'Behance Project 229517409',category:'other',embedUrl:'https://www.behance.net/embed/project/229517409?ilo0=1',description:'Behance project preview.'},
       {title:'Behance Project 218611691',category:'other',embedUrl:'https://www.behance.net/embed/project/218611691?ilo0=1',description:'Behance project preview.'}
     ];
-    behanceProjects.forEach(project => {
-      const pinIndex = pinItems.push({...project,client:'Behance'} ) - 1;
+    const behanceCards = behanceProjects.map(project => {
+      const pinIndex = pinItems.push({...project,client:'Behance'}) - 1;
       const card = document.createElement('article');
       card.className = 'project-card uploaded-project-card behance-project-card';
       card.dataset.category = project.category;
@@ -309,17 +309,30 @@ async function loadPublishedProjects() {
       open.setAttribute('aria-label','View '+project.title);
       const art = document.createElement('div');
       art.className = 'art uploaded-project-art behance-embed-cover';
-      const mark = document.createElement('span');
-      mark.textContent = 'Bē';
-      art.append(mark);
+      const preview = document.createElement('iframe');
+      preview.src = project.embedUrl;
+      preview.title = project.title + ' preview';
+      preview.loading = 'lazy';
+      preview.tabIndex = -1;
+      preview.setAttribute('aria-hidden','true');
+      preview.setAttribute('sandbox','allow-scripts allow-same-origin allow-popups');
+      art.append(preview);
       const meta = document.createElement('div'); meta.className = 'project-meta';
       const info = document.createElement('div');
-      const type = document.createElement('span'); type.className = 'project-type'; type.textContent = categoryLabels[project.category] || 'BEHANCE PROJECT';
+      const type = document.createElement('span'); type.className = 'project-type'; type.textContent = categoryLabels[project.category] || 'CREATIVE PROJECT';
       const title = document.createElement('h3'); title.textContent = project.title;
       info.append(type,title);
       const arrow = document.createElement('span'); arrow.className = 'project-arrow'; arrow.textContent = '↗';
-      meta.append(info,arrow); open.append(art,meta); card.append(open); grid.append(card);
+      meta.append(info,arrow); open.append(art,meta); card.append(open);
       open.addEventListener('click', () => { if (!dialog?.open) dialog?.showModal(); showPin(pinIndex); });
+      return card;
+    });
+    // Interleave Behance cards with uploaded work instead of stacking them together.
+    const existingCards = Array.from(grid.children);
+    const insertionSlots = behanceCards.map((_, i) => Math.min(existingCards.length, Math.floor((i + 1) * existingCards.length / (behanceCards.length + 1))));
+    behanceCards.forEach((card, i) => {
+      const before = grid.children[insertionSlots[i] + i];
+      grid.insertBefore(card, before || null);
     });
     const note = document.querySelector('.work-note');
     if (note) note.hidden = true;
