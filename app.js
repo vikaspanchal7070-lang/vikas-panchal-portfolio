@@ -45,14 +45,69 @@ const categoryLabels = {
   "event-branding":"EVENT BRANDING","web-design":"WEBSITE / DIGITAL","other":"OTHER"
 };
 const pinItems = [];
+
+async function renderPdfCover(url, img) {
+  try {
+    if (!window.pdfjsLib) return;
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    const pdf = await pdfjsLib.getDocument(url).promise;
+    const page = await pdf.getPage(1);
+    const viewport = page.getViewport({scale:1.2});
+    const canvas = document.createElement('canvas');
+    canvas.width = viewport.width; canvas.height = viewport.height;
+    await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise;
+    img.src = canvas.toDataURL('image/jpeg',0.82);
+    img.alt = 'Cover of '+(img.alt||'brochure');
+  } catch (error) { console.warn('Could not render brochure cover.',error); }
+}
+async function buildFlipbook(url) {
+  const root = document.querySelector('#flipbook');
+  if (!root) return;
+  if (activeFlipbook && typeof activeFlipbook.destroy === 'function') { try { activeFlipbook.destroy(); } catch {} }
+  root.replaceChildren();
+  if (!window.pdfjsLib || !window.St || !window.St.PageFlip) {
+    root.textContent = 'Flipbook viewer is loading. Please refresh and try again.';
+    return;
+  }
+  try {
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    const pdf = await pdfjsLib.getDocument(url).promise;
+    const first = await pdf.getPage(1);
+    const base = first.getViewport({scale:1});
+    const maxWidth = Math.min(520, Math.max(280, root.parentElement.clientWidth/2));
+    const scale = maxWidth/base.width;
+    const width = Math.round(base.width*scale), height = Math.round(base.height*scale);
+    const pages = [];
+    for (let n=1;n<=pdf.numPages;n++) {
+      const page = n===1 ? first : await pdf.getPage(n);
+      const viewport = page.getViewport({scale:Math.min(scale*1.5,2)});
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.ceil(viewport.width); canvas.height = Math.ceil(viewport.height);
+      await page.render({canvasContext:canvas.getContext('2d'),viewport}).promise;
+      const section = document.createElement('div');
+      section.className = 'flip-page';
+      const img = document.createElement('img');
+      img.src = canvas.toDataURL('image/jpeg',0.88); img.alt = 'Page '+n;
+      section.append(img); pages.push(section);
+    }
+    root.style.width = width+'px'; root.style.height = height+'px';
+    root.replaceChildren(...pages);
+    activeFlipbook = new St.PageFlip(root,{width,height,size:'fixed',minWidth:250,maxWidth:width,minHeight:300,maxHeight:height,showCover:true,drawShadow:true,maxShadowOpacity:.35, mobileScrollSupport:true});
+    activeFlipbook.loadFromHTML(root.querySelectorAll('.flip-page'));
+  } catch (error) { console.error('Brochure viewer error',error); root.textContent='This PDF could not be opened. Please try downloading it.'; }
+}
+
 let activePinIndex = 0;
+let activeFlipbook = null;
+let pdfRenderTask = null;
 function showPin(index) {
   if (!pinItems.length || !dialog) return;
   activePinIndex = (index + pinItems.length) % pinItems.length;
   const item = pinItems[activePinIndex];
   const image = document.querySelector('#pin-image');
-  image.src = item.imageUrl;
-  image.alt = item.title;
+  const flipShell = document.querySelector('#flipbook-shell');
+  flipShell.hidden = true; image.hidden = false; image.src = item.imageUrl || ''; image.alt = item.title;
+  if (item.pdfUrl) { image.hidden = true; flipShell.hidden = false; buildFlipbook(item.pdfUrl); }
   document.querySelector('#dialog-category').textContent = categoryLabels[item.category] || 'CREATIVE PROJECT';
   document.querySelector('#dialog-title').textContent = item.title;
   document.querySelector('#dialog-description').textContent = item.description || '';
@@ -110,9 +165,12 @@ async function loadPublishedProjects() {
     projects.forEach(project => {
       let images = [];
       try { images = JSON.parse(project.images || '[]'); } catch {}
+      if (project.category === 'brochure' && project.pdf_url && !images.length) images = [project.pdf_url];
       images.forEach((imageUrl, imageIndex) => {
-        if (!imageUrl) return;
-        const pinIndex = pinItems.push({imageUrl,title:project.title,category:project.category,description:project.description||'',client:project.client||'',year:project.year||''}) - 1;
+        const isPdf = String(imageUrl).toLowerCase().endsWith('.pdf');
+        if (isPdf) imageUrl = '';
+        if (!imageUrl && !project.pdf_url) return;
+        const pinIndex = pinItems.push({imageUrl,title:project.title,category:project.category,description:project.description||'',client:project.client||'',year:project.year||'',pdfUrl:project.pdf_url||''}) - 1;
         const card = document.createElement('article');
         card.className = 'project-card uploaded-project-card';
         card.dataset.category = project.category;
@@ -123,11 +181,13 @@ async function loadPublishedProjects() {
         const art = document.createElement('div');
         art.className = 'art uploaded-project-art';
         const img = document.createElement('img');
-        img.src = imageUrl;
+        if (imageUrl) img.src = imageUrl;
+        else { img.alt = project.title + ' brochure cover'; img.className = 'pdf-cover-placeholder'; img.dataset.pdf = project.pdf_url; }
         img.alt = project.title + (images.length > 1 ? ' — image ' + (imageIndex + 1) : '');
         img.loading = 'lazy';
         img.decoding = 'async';
         art.append(img);
+        if (!imageUrl && project.pdf_url) renderPdfCover(project.pdf_url, img);
         const meta = document.createElement('div'); meta.className = 'project-meta';
         const info = document.createElement('div');
         const type = document.createElement('span'); type.className = 'project-type'; type.textContent = categoryLabels[project.category] || 'CREATIVE PROJECT';
