@@ -315,7 +315,6 @@ async function loadPublishedProjects() {
       preview.loading = 'lazy';
       preview.tabIndex = -1;
       preview.setAttribute('aria-hidden','true');
-      preview.setAttribute('sandbox','allow-scripts allow-same-origin allow-popups');
       art.append(preview);
       const meta = document.createElement('div'); meta.className = 'project-meta';
       const info = document.createElement('div');
